@@ -3,6 +3,7 @@ from aerotrust_governance.models import (
     DecisionOutcome,
     EvidenceStatus,
     GovernanceIntake,
+    RiskTier,
 )
 
 
@@ -22,7 +23,19 @@ def _label(field_name: str) -> str:
     return field_name.replace("_", " ")
 
 
+def calculate_risk(intake: GovernanceIntake) -> tuple[int, RiskTier]:
+    score = int(intake.risk.impact) * int(intake.risk.likelihood)
+    if score <= 4:
+        return score, RiskTier.LOW
+    if score <= 9:
+        return score, RiskTier.MEDIUM
+    if score <= 16:
+        return score, RiskTier.HIGH
+    return score, RiskTier.CRITICAL
+
+
 def evaluate_governance(intake: GovernanceIntake) -> Decision:
+    risk_score, risk_tier = calculate_risk(intake)
     critical_issues: list[str] = []
     required_actions: list[str] = []
 
@@ -35,10 +48,16 @@ def evaluate_governance(intake: GovernanceIntake) -> Decision:
             critical_issues.append(f"Critical control failed: {_label(field_name)}.")
             required_actions.append(f"Remediate and retest {_label(field_name)}.")
 
+    if risk_tier is RiskTier.CRITICAL:
+        critical_issues.append(f"Inherent risk score {risk_score} is critical.")
+        required_actions.append("Escalate the assessment to the AI governance review board.")
+
     if critical_issues:
         return Decision(
             outcome=DecisionOutcome.ESCALATE,
             production_authorized=False,
+            risk_score=risk_score,
+            risk_tier=risk_tier,
             reasons=tuple(critical_issues),
             required_actions=tuple(required_actions),
         )
@@ -54,6 +73,8 @@ def evaluate_governance(intake: GovernanceIntake) -> Decision:
         return Decision(
             outcome=DecisionOutcome.CONDITIONAL_APPROVAL,
             production_authorized=False,
+            risk_score=risk_score,
+            risk_tier=risk_tier,
             reasons=tuple(follow_up_issues),
             required_actions=tuple(required_actions),
         )
@@ -62,6 +83,8 @@ def evaluate_governance(intake: GovernanceIntake) -> Decision:
         return Decision(
             outcome=DecisionOutcome.CONDITIONAL_APPROVAL,
             production_authorized=False,
+            risk_score=risk_score,
+            risk_tier=risk_tier,
             reasons=("All controls pass, but human production approval is absent.",),
             required_actions=("Obtain explicit approval from an accountable human approver.",),
         )
@@ -69,6 +92,8 @@ def evaluate_governance(intake: GovernanceIntake) -> Decision:
     return Decision(
         outcome=DecisionOutcome.APPROVE,
         production_authorized=True,
+        risk_score=risk_score,
+        risk_tier=risk_tier,
         reasons=(f"All controls pass and {intake.human_approver} approved production.",),
         required_actions=(),
     )

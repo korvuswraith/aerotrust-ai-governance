@@ -1,4 +1,5 @@
-from enum import StrEnum
+from datetime import datetime
+from enum import IntEnum, StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -15,6 +16,28 @@ class DecisionOutcome(StrEnum):
     APPROVE = "approve"
 
 
+class RiskLevel(IntEnum):
+    VERY_LOW = 1
+    LOW = 2
+    MODERATE = 3
+    HIGH = 4
+    VERY_HIGH = 5
+
+
+class RiskTier(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class RiskAssessment(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    impact: RiskLevel = RiskLevel.MODERATE
+    likelihood: RiskLevel = RiskLevel.MODERATE
+
+
 class EvidenceItem(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -27,6 +50,9 @@ class GovernanceIntake(BaseModel):
 
     use_case_name: str = Field(min_length=1)
     owner: str = Field(min_length=1)
+    system_description: str = Field(min_length=1)
+    risk_owner: str = Field(min_length=1)
+    risk: RiskAssessment = RiskAssessment()
     reservation_authorization: EvidenceItem
     privacy: EvidenceItem
     retention: EvidenceItem
@@ -49,6 +75,17 @@ class Decision(BaseModel):
 
     outcome: DecisionOutcome
     production_authorized: bool
+    risk_score: int
+    risk_tier: RiskTier
     reasons: tuple[str, ...]
     required_actions: tuple[str, ...]
+
+
+class StoredAssessment(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    assessment_id: str
+    created_at: datetime
+    intake: GovernanceIntake
+    decision: Decision
 

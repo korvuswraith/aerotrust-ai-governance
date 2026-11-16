@@ -1,6 +1,6 @@
-# AeroTrust Airlines AI Governance — Day 1
+# AeroTrust Airlines AI Governance — Day 2
 
-A small, deterministic portfolio prototype for reviewing an airline AI use case before production. It uses synthetic data and no external or paid services.
+A deterministic portfolio prototype for reviewing an airline AI use case before production. Day 2 adds inherent-risk scoring, local audit history, evidence guidance, and downloadable decision reports. It uses synthetic data and no external or paid services.
 
 ## Governance position
 
@@ -18,8 +18,11 @@ No automated result can authorize production without human approval.
 
 - `src/aerotrust_governance/models.py` — typed intake and decision records.
 - `src/aerotrust_governance/engine.py` — deterministic governance rules.
-- `app.py` — minimal Streamlit intake UI using synthetic inputs.
-- `tests/test_engine.py` — tests for escalation, conditional approval, and approval safeguards.
+- `src/aerotrust_governance/storage.py` — SQLite assessment repository.
+- `src/aerotrust_governance/reporting.py` — auditable Markdown report generation.
+- `src/aerotrust_governance/examples.py` — synthetic AeroTrust example data.
+- `app.py` — Streamlit intake, history, evidence guide, and exports.
+- `tests/` — decision, risk, persistence, reporting, and UI tests.
 
 ## Run locally
 
@@ -31,14 +34,42 @@ pytest
 streamlit run app.py
 ```
 
-## Day 1 walkthrough
+## Demo walkthrough
 
-1. Capture evidence status for each governance area.
-2. Treat reservation authorization, privacy, retention, prompt injection, human oversight, and monitoring as critical.
-3. Escalate when critical evidence is missing or a critical control fails.
-4. Use conditional approval only for non-critical follow-up after every critical control passes.
-5. Require a named human approver and explicit approval before production can be authorized.
-6. Display reasons and required actions so the decision is auditable.
+1. Open **New assessment** and describe the synthetic airline AI system and its owners.
+2. Set impact and likelihood; the app calculates a reproducible score from 1–25.
+3. Record evidence for reservation authorization, privacy, retention, prompt injection, human oversight, and monitoring.
+4. Select **Evaluate and save** to create an immutable assessment ID and timestamp.
+5. Review the transparent decision reasons and required actions.
+6. Open **Decision history** to inspect prior assessments and download a Markdown report.
+7. Use **Evidence guide** to explain what each critical control requires.
+
+## Risk policy
+
+Risk score equals impact × likelihood:
+
+| Score | Tier | Governance effect |
+| --- | --- | --- |
+| 1–4 | Low | Evidence rules apply |
+| 5–9 | Medium | Evidence rules apply |
+| 10–16 | High | Evidence rules apply |
+| 17–25 | Critical | Mandatory escalation; production blocked |
+
+The risk score never overrides a missing control. Any missing or failed critical evidence still escalates, and every production authorization still requires a named human approver.
+
+## Local data
+
+Assessments are stored in `data/aerotrust.db`. The directory is ignored by Git so local synthetic demo records are never committed. Delete the database when you want a clean demo history.
+
+## Architecture
+
+```text
+Streamlit UI
+  ├─ Pydantic validation
+  ├─ Deterministic decision engine
+  ├─ SQLite assessment repository
+  └─ Markdown report renderer
+```
 
 This is a portfolio demonstration, not a production compliance system or legal opinion.
 

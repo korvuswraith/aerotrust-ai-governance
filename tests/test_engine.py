@@ -7,6 +7,9 @@ from aerotrust_governance.models import (
     EvidenceItem,
     EvidenceStatus,
     GovernanceIntake,
+    RiskAssessment,
+    RiskLevel,
+    RiskTier,
 )
 
 
@@ -18,6 +21,12 @@ def intake(**overrides: object) -> GovernanceIntake:
     values: dict[str, object] = {
         "use_case_name": "Passenger support copilot",
         "owner": "Synthetic Product Owner",
+        "system_description": "Synthetic passenger support system",
+        "risk_owner": "Synthetic Risk Owner",
+        "risk": RiskAssessment(
+            impact=RiskLevel.MODERATE,
+            likelihood=RiskLevel.MODERATE,
+        ),
         "reservation_authorization": evidence(),
         "privacy": evidence(),
         "retention": evidence(),
@@ -91,4 +100,35 @@ def test_all_controls_and_human_approval_authorize_production() -> None:
 
     assert decision.outcome is DecisionOutcome.APPROVE
     assert decision.production_authorized is True
+
+
+def test_risk_score_and_tier_are_deterministic() -> None:
+    decision = evaluate_governance(
+        intake(
+            risk=RiskAssessment(
+                impact=RiskLevel.HIGH,
+                likelihood=RiskLevel.MODERATE,
+            )
+        )
+    )
+
+    assert decision.risk_score == 12
+    assert decision.risk_tier is RiskTier.HIGH
+
+
+def test_critical_inherent_risk_escalates_even_when_controls_pass() -> None:
+    decision = evaluate_governance(
+        intake(
+            risk=RiskAssessment(
+                impact=RiskLevel.VERY_HIGH,
+                likelihood=RiskLevel.HIGH,
+            ),
+            human_approved=True,
+            human_approver="Synthetic Risk Officer",
+        )
+    )
+
+    assert decision.outcome is DecisionOutcome.ESCALATE
+    assert decision.production_authorized is False
+    assert decision.risk_tier is RiskTier.CRITICAL
 
