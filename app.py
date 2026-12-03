@@ -11,8 +11,11 @@ from aerotrust_governance.storage import AssessmentRepository
 st.set_page_config(page_title="AeroTrust AI Governance", page_icon="✈️", layout="wide")
 repository = AssessmentRepository(Path("data") / "aerotrust.db")
 
-st.title("AeroTrust Airlines AI Governance")
-st.caption("Day 2 — deterministic intake, risk scoring, and audit history")
+st.title("AeroTrust — AI use-case risk triage")
+st.caption(
+    "Deterministic intake for airline-style AI systems. "
+    "Missing critical evidence blocks production. A risk score cannot override a missing control."
+)
 
 intake_tab, history_tab, guide_tab = st.tabs(["New assessment", "Decision history", "Evidence guide"])
 
